@@ -8,7 +8,7 @@ dairy-outbreak status — the two public feeds the agencies publish separately a
 Built for the **Blind Spot Hackathon 2026** (key phrase: *"After the headlines — build for a problem
 that left the news but never got solved. Your project has to connect to it."*).
 
-Live site: https://tasbil-razaguthub.github.io/h5-watch/map.html
+Live site: https://tasbil-razaguthub.github.io/h5-watch
 
 ## How I found this problem
 
