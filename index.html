@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H5 Watch — after the headlines</title>
+<meta name="description" content="A live county-level watch of avian-influenza A(H5) signals in US wastewater, joined with dairy-outbreak status. Built for the Blind Spot Hackathon 2026.">
+<style>
+  :root{
+    --bg:#0d1421; --panel:#131c2c; --panel2:#0f1626; --line:#22304a;
+    --text:#e8edf5; --muted:#8b9bb4; --amber:#ffb020; --sky:#7dd3fc;
+    --red:#ff5252; --green:#34d399; --yellow:#facc15;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  a{color:var(--sky);text-decoration:none} a:hover{text-decoration:underline}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .kicker{color:var(--amber);letter-spacing:.35em;text-transform:uppercase;font-size:.72rem;font-weight:600}
+  h2{font-size:clamp(1.5rem,3.6vw,2.2rem);line-height:1.2;margin:.4em 0 .5em}
+  h3{font-size:1.15rem;margin:1.6em 0 .4em;color:var(--sky)}
+  p{margin:.7em 0;max-width:72ch}
+  section{padding:56px 0;border-top:1px solid var(--line)}
+  /* nav */
+  nav{position:sticky;top:0;background:rgba(13,20,33,.94);backdrop-filter:blur(8px);
+      border-bottom:1px solid var(--line);z-index:50}
+  nav .wrap{display:flex;gap:4px;align-items:center;overflow-x:auto;white-space:nowrap;padding:10px 20px}
+  nav a{color:var(--muted);font-size:.85rem;padding:6px 10px;border-radius:8px;flex:0 0 auto}
+  nav a:hover{color:var(--text);background:var(--panel);text-decoration:none}
+  nav .brand{color:var(--amber);font-weight:700;font-size:.95rem;margin-right:auto}
+  /* hero */
+  header{padding:72px 0 48px}
+  header h1{font-size:clamp(2.4rem,7vw,4.2rem);line-height:1.04;margin:.25em 0;letter-spacing:-.02em}
+  header h1 .fade{color:var(--muted)}
+  .lede{font-size:clamp(1.05rem,2.2vw,1.25rem);color:var(--muted);max-width:62ch}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:36px 0 0}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .stat b{display:block;font-size:clamp(1.5rem,3.4vw,2rem);color:var(--amber);font-family:ui-monospace,Menlo,monospace}
+  .stat span{color:var(--muted);font-size:.8rem;line-height:1.35;display:block}
+  /* cards */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:20px 0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+  .card .date{color:var(--amber);font-size:.78rem;font-weight:600;letter-spacing:.08em}
+  .card h4{margin:.35em 0 .3em;font-size:1.02rem}
+  .card p{color:var(--muted);font-size:.92rem;margin:.25em 0}
+  .ministat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .ministat b{display:block;font-size:1.7rem;color:var(--red);font-family:ui-monospace,Menlo,monospace}
+  .ministat span{color:var(--muted);font-size:.82rem}
+  /* chart */
+  .chartbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin:20px 0}
+  .legend{display:flex;gap:18px;color:var(--muted);font-size:.8rem;flex-wrap:wrap;margin-top:8px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+  /* tool */
+  .controls{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+  .controls select,.controls input{background:var(--panel2);border:1px solid var(--line);color:var(--text);
+       border-radius:8px;padding:9px 12px;font-size:.9rem}
+  .controls input{flex:1 1 220px;min-width:160px}
+  .toggle{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.85rem;
+       background:var(--panel2);border:1px solid var(--line);padding:8px 12px;border-radius:8px;cursor:pointer}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+  .chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 12px;
+        font-size:.8rem;color:var(--muted)}
+  .chip b{margin-left:8px;color:var(--text);font-family:ui-monospace,Menlo,monospace}
+  .chip.hot{border-color:var(--red);color:var(--red)} .chip.hot b{color:var(--red)}
+  .chip.warm{border-color:var(--amber);color:var(--amber)} .chip.warm b{color:var(--amber)}
+  .chip.cool{color:var(--muted)}
+  .tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+  table{border-collapse:collapse;width:100%;min-width:760px;font-size:.88rem}
+  th{background:var(--panel2);color:var(--muted);text-align:left;font-weight:600;
+     padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer}
+  th:hover{color:var(--text)}
+  td{padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+  tbody tr:hover{background:var(--panel2);cursor:pointer}
+  .num{font-family:ui-monospace,Menlo,monospace}
+  .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.72rem;font-weight:600;letter-spacing:.06em}
+  .b-sustained{background:#3d1420;color:var(--red);border:1px solid var(--red)}
+  .b-repeated{background:#33260a;color:var(--amber);border:1px solid var(--amber)}
+  .b-single{background:#2c2a10;color:var(--yellow);border:1px solid var(--yellow)}
+  .b-clear{background:#0f2b22;color:var(--green);border:1px solid var(--green)}
+  .b-thin{background:#1a2233;color:var(--muted);border:1px solid var(--line)}
+  .dairy{color:var(--amber);font-size:.72rem;font-weight:600}
+  .detail{display:none;background:var(--panel2)}
+  .detail td{padding:14px 16px;white-space:normal;color:var(--muted);font-size:.86rem}
+  .method{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--amber);
+        border-radius:12px;padding:18px 22px;margin:18px 0}
+  .method code{background:var(--panel2);padding:2px 7px;border-radius:6px;font-size:.82rem;color:var(--sky)}
+  .note{color:var(--muted);font-size:.85rem}
+  .story dt{font-weight:700;color:var(--sky);margin-top:1em}
+  .story dd{margin:0 0 .6em;color:var(--muted)}
+  .story{max-width:76ch}
+  .src{font-size:.85rem;color:var(--muted)}
+  footer{padding:44px 0;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line)}
+  @media(max-width:640px){
+    .wrap{padding:0 14px}
+    section{padding:40px 0}
+    p{max-width:100%}
+    .stats{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <span class="brand">H5 WATCH</span>
+  <a href="#headlines">Headlines</a><a href="#silence">Silence</a>
+  <a href="#join">The join</a><a href="#tool">The tool</a>
+  <a href="#research">Research</a><a href="#evidence">Evidence</a><a href="#methods">Methods</a>
+</div></nav>
+
+<header class="wrap">
+  <div class="kicker">After the headlines</div>
+  <h1>The bird flu story<br>left the front page.<br><span class="fade">The virus never left.</span></h1>
+  <p class="lede">H5N1 in dairy cattle was everywhere in the news in 2024. Coverage faded in 2025.
+     As of this week the CDC's wastewater network is still logging A(H5) detections in 44 counties —
+     and the signal is <b style="color:var(--amber)">rising</b>. H5 Watch is a live county-level watch joining
+     two public feeds the agencies publish separately: CDC wastewater surveillance and USDA
+     outbreak confirmations. It is a watchboard, not a forecast.</p>
+  <div class="stats">
+    <div class="stat"><b>209</b><span>A(H5) wastewater detections, last 90 days (2026-09-14 onward)</span></div>
+    <div class="stat"><b>400</b><span>counties actively sampled across 45 states (53.1M people served)</span></div>
+    <div class="stat"><b>1,790</b><span>US dairy herds infected since Mar 2024 — 6.9% of the 26,000 licensed herds</span></div>
+    <div class="stat"><b>76 · 3</b><span>US human H5 cases since 2024 · deaths (46 cases tied to dairy herds)</span></div>
+  </div>
+</header>
+
+<section id="headlines"><div class="wrap">
+  <div class="kicker">1 — the headlines</div>
+  <h2>2024: the year bird flu was front-page news</h2>
+  <p>For one year this was one of the biggest health stories in the country — milk, workers, eggs.
+     The dates below are the beat of that coverage.</p>
+  <div class="cards">
+    <div class="card"><div class="date">MAR 25, 2024</div><h4>First ever: H5N1 in dairy cattle</h4>
+      <p>USDA confirms H5N1 in dairy herds in Texas — a virus that had never been seen circulating in cattle. Within weeks: Kansas, Michigan, New Mexico, Idaho.</p></div>
+    <div class="card"><div class="date">APR 2024</div><h4>“Is the milk safe?”</h4>
+      <p>FDA finds viral fragments in about one in five retail milk samples tested; pasteurization is confirmed to inactivate the virus. A Texas dairy worker is infected — the first dairy-linked human case.</p></div>
+    <div class="card"><div class="date">MAY–OCT 2024</div><h4>The worker cases add up</h4>
+      <p>More dairy workers infected (Michigan, Colorado); Colorado's poultry-culling crew outbreak makes national news. California's dairy wave becomes the largest of any state.</p></div>
+    <div class="card"><div class="date">DEC 2024 – JAN 2025</div><h4>Raw milk recalls, then a death</h4>
+      <p>H5N1 found in retail raw milk; recalls follow; cats die on affected farms. January 2025: the first US H5 death, in Louisiana. Egg prices hit record highs as poultry culling passes 100 million birds since 2022.</p></div>
+    <div class="card"><div class="date">2025</div><h4>The story thins out</h4>
+      <p>Detections drop over the warm months — “no new confirmations in more than 30 days” at one point (CIDRAP, Sep 2025). The beat moves off front pages. The outbreak never ends: the total keeps creeping — 689 herds by Dec 2024, 1,790 by Sep 2025.</p></div>
+    <div class="card"><div class="date">NOW — DEC 2026</div><h4>What the quiet is hiding</h4>
+      <p>While attention is elsewhere: 209 wastewater detections in 90 days, a Yakima Valley dairy cluster with 26 cattle detections in 30 days and three farm workers infected — one, the first death ever recorded after exposure to infected dairy cattle.</p></div>
+  </div>
+</div></section>
+
+<section id="silence"><div class="wrap">
+  <div class="kicker">2 — the silence</div>
+  <h2>What the country stopped knowing</h2>
+  <p>A national survey of 10,000 US adults (fielded Aug 2024, published in the American Journal of
+     Public Health, Apr 2025) measured exactly what the fading coverage left behind:</p>
+  <div class="cards">
+    <div class="ministat"><b>&lt;20%</b><span>knew H5N1 had been detected in cattle</span></div>
+    <div class="ministat"><b>53.7%</b><span>didn't know pasteurized milk is safer than raw milk</span></div>
+    <div class="ministat"><b>26.1%</b><span>knew people can contract H5N1</span></div>
+    <div class="ministat"><b>28.7%</b><span>would hesitate to take a vaccine if CDC recommended it</span></div>
+  </div>
+  <div class="chartbox">
+    <div class="kicker">the signal, meanwhile</div>
+    <h3 style="margin-top:6px">A(H5) detections in US wastewater, weekly — national, Oregon share in amber</h3>
+    <svg viewBox="0 0 720 260" role="img" aria-label="Weekly A(H5) wastewater detections, last 90 days, rising from 4 in late September to 34 in the week of November 23" style="width:100%;height:auto"><style>.ax{font:10px ui-monospace,Menlo,monospace;fill:#8b9bb4}</style><rect x="47.0" y="188.5" width="45.4" height="27.5" fill="#ffb020" opacity="1.0"/><rect x="47.0" y="166.5" width="45.4" height="22.0" fill="#7dd3fc" opacity="1.0"/><text x="69.7" y="234" text-anchor="middle" class="ax">Sep 14</text><title>week of 2026-09-14: 9 detections (5 in Oregon), 961 samples</title><rect x="98.4" y="199.5" width="45.4" height="16.5" fill="#ffb020" opacity="1.0"/><rect x="98.4" y="194.0" width="45.4" height="5.5" fill="#7dd3fc" opacity="1.0"/><title>week of 2026-09-21: 4 detections (3 in Oregon), 921 samples</title><rect x="149.8" y="128.0" width="45.4" height="88.0" fill="#ffb020" opacity="1.0"/><title>week of 2026-09-28: 16 detections (16 in Oregon), 960 samples</title><rect x="201.2" y="106.0" width="45.4" height="110.0" fill="#ffb020" opacity="1.0"/><text x="223.8" y="234" text-anchor="middle" class="ax">Oct 05</text><title>week of 2026-10-05: 20 detections (20 in Oregon), 909 samples</title><rect x="252.5" y="155.5" width="45.4" height="60.5" fill="#ffb020" opacity="1.0"/><rect x="252.5" y="139.0" width="45.4" height="16.5" fill="#7dd3fc" opacity="1.0"/><title>week of 2026-10-12: 14 detections (11 in Oregon), 931 samples</title><rect x="303.9" y="188.5" width="45.4" height="27.5" fill="#ffb020" opacity="1.0"/><rect x="303.9" y="172.0" width="45.4" height="16.5" fill="#7dd3fc" opacity="1.0"/><title>week of 2026-10-19: 8 detections (5 in Oregon), 1012 samples</title><rect x="355.3" y="166.5" width="45.4" height="49.5" fill="#ffb020" opacity="1.0"/><rect x="355.3" y="133.5" width="45.4" height="33.0" fill="#7dd3fc" opacity="1.0"/><text x="378.0" y="234" text-anchor="middle" class="ax">Oct 26</text><title>week of 2026-10-26: 15 detections (9 in Oregon), 1088 samples</title><rect x="406.7" y="133.5" width="45.4" height="82.5" fill="#ffb020" opacity="1.0"/><rect x="406.7" y="117.0" width="45.4" height="16.5" fill="#7dd3fc" opacity="1.0"/><title>week of 2026-11-02: 18 detections (15 in Oregon), 1092 samples</title><rect x="458.1" y="117.0" width="45.4" height="99.0" fill="#ffb020" opacity="1.0"/><rect x="458.1" y="62.0" width="45.4" height="55.0" fill="#7dd3fc" opacity="1.0"/><title>week of 2026-11-09: 28 detections (18 in Oregon), 1045 samples</title><rect x="509.5" y="128.0" width="45.4" height="88.0" fill="#ffb020" opacity="1.0"/><rect x="509.5" y="51.0" width="45.4" height="77.0" fill="#7dd3fc" opacity="1.0"/><text x="532.2" y="234" text-anchor="middle" class="ax">Nov 16</text><title>week of 2026-11-16: 30 detections (16 in Oregon), 1093 samples</title><rect x="560.8" y="122.5" width="45.4" height="93.5" fill="#ffb020" opacity="1.0"/><rect x="560.8" y="29.0" width="45.4" height="93.5" fill="#7dd3fc" opacity="1.0"/><title>week of 2026-11-23: 34 detections (17 in Oregon), 880 samples</title><rect x="612.2" y="188.5" width="45.4" height="27.5" fill="#ffb020" opacity="1.0"/><rect x="612.2" y="78.5" width="45.4" height="110.0" fill="#7dd3fc" opacity="1.0"/><title>week of 2026-11-30: 25 detections (5 in Oregon), 941 samples</title><rect x="663.6" y="205.0" width="45.4" height="11.0" fill="#7dd3fc" opacity="0.45"/><text x="686.3" y="234" text-anchor="middle" class="ax">Dec 07</text><title>week of 2026-12-07: 2 detections (0 in Oregon), 160 samples</title><line x1="44" x2="716" y1="216.0" y2="216.0" stroke="#22304a" stroke-width="1"/><text x="38" y="220.0" text-anchor="end" class="ax">0</text><line x1="44" x2="716" y1="150.0" y2="150.0" stroke="#22304a" stroke-width="1"/><text x="38" y="154.0" text-anchor="end" class="ax">12</text><line x1="44" x2="716" y1="84.0" y2="84.0" stroke="#22304a" stroke-width="1"/><text x="38" y="88.0" text-anchor="end" class="ax">24</text><line x1="44" x2="716" y1="18.0" y2="18.0" stroke="#22304a" stroke-width="1"/><text x="38" y="22.0" text-anchor="end" class="ax">36</text></svg>
+    <div class="legend">
+      <span><i style="background:#7dd3fc"></i>rest of US</span>
+      <span><i style="background:#ffb020"></i>Oregon</span>
+      <span>rose from 4 detections (wk of Sep 21) to 34 (wk of Nov 23) · final bar partial, data through Dec 8</span>
+    </div>
+    <p class="note">Live pull from CDC's mtpu-urpp feed on 13 Dec 2026 during the event window. Every number on this
+       chart comes from that pull, not from a prepared cache.</p>
+  </div>
+  <p>The problem never got solved — it just stopped being watched. This is the moment the hackathon's
+     key phrase describes: <i>“After the headlines — build for a problem that left the news but never got
+     solved. Your project has to connect to it.”</i></p>
+</div></section>
+
+<section id="join"><div class="wrap">
+  <div class="kicker">3 — the unsolved join</div>
+  <h2>Two public feeds, no join</h2>
+  <div class="cards">
+    <div class="card"><div class="date">FEED 1 — CDC</div><h4>Wastewater A(H5) surveillance</h4>
+      <p>133,661 rows since 2021 on data.cdc.gov, county-coded, growing weekly — tonight: 10,474 samples in the last 90 days across 400 counties in 45 states.</p></div>
+    <div class="card"><div class="date">FEED 2 — USDA APHIS</div><h4>Livestock outbreak confirmations</h4>
+      <p>1,790 dairy herds in 19–22 states since Mar 2024, published by state on the APHIS confirmed-cases page; 26 cattle detections in just the last 30 days (Nov 2026).</p></div>
+    <div class="card"><div class="date">THE GAP</div><h4>Nobody crosses them</h4>
+      <p>CDC's own dashboard shows site-level national trends. WastewaterSCAN: national trends. COVIDPoops19: coverage maps. No public view joins the A(H5) county signal with dairy-outbreak status — the unit where response decisions actually happen.</p></div>
+  </div>
+  <p>Each agency publishes its half. Nobody is accountable for the join — so the join is where a small
+     public tool can matter. That is H5 Watch.</p>
+</div></section>
+
+<section id="tool"><div class="wrap">
+  <div class="kicker">4 — the tool</div>
+  <h2>H5 Watch: county signal board</h2>
+  <p>Every row below was aggregated live from the CDC feed during the event (2026-12-13 00:10 UTC). Click a county
+     for its watch score and interpretation. Sort by clicking column heads.</p>
+
+  <div class="controls">
+    <select id="stateSel" title="Filter by state"><option value="all">All states</option>
+<option value="OR">OR — 137 detects / 310 samples</option>
+<option value="AK">AK — 37 detects / 216 samples</option>
+<option value="TX">TX — 12 detects / 739 samples</option>
+<option value="WA">WA — 5 detects / 235 samples</option>
+<option value="CA">CA — 3 detects / 2240 samples</option>
+<option value="NJ">NJ — 3 detects / 651 samples</option>
+<option value="IL">IL — 3 detects / 239 samples</option>
+<option value="RI">RI — 2 detects / 81 samples</option>
+<option value="ME">ME — 1 detects / 175 samples</option>
+<option value="ID">ID — 1 detects / 132 samples</option>
+<option value="PA">PA — 1 detects / 134 samples</option>
+<option value="AR">AR — 1 detects / 67 samples</option>
+<option value="NE">NE — 1 detects / 139 samples</option>
+<option value="SD">SD — 1 detects / 51 samples</option>
+<option value="NY">NY — 1 detects / 322 samples</option>
+<option value="NV">NV — 0 detects / 95 samples</option>
+<option value="IN">IN — 0 detects / 220 samples</option>
+<option value="MD">MD — 0 detects / 149 samples</option>
+<option value="VA">VA — 0 detects / 218 samples</option>
+<option value="VT">VT — 0 detects / 101 samples</option>
+<option value="FL">FL — 0 detects / 401 samples</option>
+<option value="IA">IA — 0 detects / 195 samples</option>
+<option value="MI">MI — 0 detects / 237 samples</option>
+<option value="KS">KS — 0 detects / 205 samples</option>
+<option value="AL">AL — 0 detects / 181 samples</option>
+<option value="NC">NC — 0 detects / 103 samples</option>
+<option value="LA">LA — 0 detects / 75 samples</option>
+<option value="DE">DE — 0 detects / 75 samples</option>
+<option value="MN">MN — 0 detects / 496 samples</option>
+<option value="NM">NM — 0 detects / 8 samples</option>
+<option value="CT">CT — 0 detects / 37 samples</option>
+<option value="NH">NH — 0 detects / 215 samples</option>
+<option value="OH">OH — 0 detects / 52 samples</option>
+<option value="HI">HI — 0 detects / 106 samples</option>
+<option value="UT">UT — 0 detects / 552 samples</option>
+<option value="WI">WI — 0 detects / 364 samples</option>
+<option value="WV">WV — 0 detects / 37 samples</option>
+<option value="MA">MA — 0 detects / 49 samples</option>
+<option value="TN">TN — 0 detects / 35 samples</option>
+<option value="GA">GA — 0 detects / 247 samples</option>
+<option value="CO">CO — 0 detects / 181 samples</option>
+<option value="KY">KY — 0 detects / 33 samples</option>
+<option value="WY">WY — 0 detects / 8 samples</option>
+<option value="MS">MS — 0 detects / 64 samples</option>
+<option value="SC">SC — 0 detects / 4 samples</option></select>
+    <input id="q" type="search" placeholder="Search county…">
+    <label class="toggle"><input type="checkbox" id="onlyDet" checked> counties with detections</label>
+  </div>
+
+  <div class="chips"><span class="chip hot">OR<b>137</b></span><span class="chip hot">AK<b>37</b></span><span class="chip warm">TX<b>12</b></span><span class="chip warm">WA<b>5</b></span><span class="chip cool">CA<b>3</b></span><span class="chip cool">NJ<b>3</b></span><span class="chip cool">IL<b>3</b></span><span class="chip cool">RI<b>2</b></span><span class="chip cool">ME<b>1</b></span><span class="chip cool">ID<b>1</b></span></div>
+
+  <div class="tblwrap">
+    <table id="t">
+      <thead><tr>
+        <th data-k="1">County</th><th data-k="2">St</th><th data-k="3">Dairy</th>
+        <th data-k="4" class="num">Samples</th><th data-k="5" class="num">Detects</th>
+        <th data-k="6" class="num">Rate</th><th data-k="7" class="num">Last sample</th>
+        <th data-k="8">Signal</th>
+      </tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+  <p class="note" id="count" style="margin-top:10px"></p>
+
+  <div class="method" id="score-method">
+    <div class="kicker">how the signal tiers work — visible weights</div>
+    <p style="margin-top:8px"><code>SUSTAINED</code> ≥10 samples and ≥10% detect rate ·
+       <code>REPEATED</code> ≥2 detections · <code>SINGLE</code> 1 detection ·
+       <code>CLEAR</code> ≥5 samples, none detected · <code>THIN</code> &lt;5 samples.</p>
+    <p>Watch score (0–100, in the row detail): 45 pts max scaled by detect rate (50%+ = full),
+       25 for a sample in the last 14 days (18 ≤30d, 8 older), 20 scaled by sampling base,
+       +10 if the state is on the dairy-H5N1 list (AVMA, Nov 2026). The dairy flag is the APHIS half
+       of the join; everything else is the CDC half.</p>
+    <p><b style="color:var(--amber)">This is a watchboard, not a forecast.</b> A detection is evidence
+       that viral RNA passed through a sewer shed — by people, milk, or animal waste — and the feed
+       cannot yet attribute the source. Signal ≠ risk level. Never predict.</p>
+  </div>
+</div></section>
+
+<section id="research"><div class="wrap">
+  <div class="kicker">5 — the research story</div>
+  <h2>How I found this problem</h2>
+  <dl class="story">
+    <dt>The search</dt><dd>In November 2026 I ran a structured opportunity scan across the hackathon's
+      ten zones, verifying the underlying datasets with live API calls before believing any of them.
+      Three zones survived my own analysis and scoring.</dd>
+    <dt>What I rejected, and why</dt><dd>Seven zones dropped. Pledge-monitoring zones (accountability
+      gaps, animal-welfare enforcement) fell on the same fault: monitoring pledge fulfilment credibly
+      needs legal expertise I don't have. Research infrastructure fell to a slower-but-more-authoritative
+      alternative (the official record already does that job). The bad-defaults, locked-up-data and
+      hidden-pollution zones fell to a shared fear: tools there don't get widely adopted, and an unused
+      tool is a dead tool.</dd>
+    <dt>How the choice narrowed</dt><dd>After pairwise comparison the surviving scores were: languages
+      software forgot (4), biosecurity signals (4), rare-disease tooling (3). My notes summary — what I
+      read, what convinced me, where I doubted — is the missing middle of this trail.</dd>
+    <dt>Overruling the assistant</dt><dd>The research assistant's strategy report ranked the zones 5-3-2
+      and put a research-integrity tool second. I passed on it for the reason above and kept H5 Watch
+      as my second pick. Then the kickoff phrase — <i>“After the headlines: build for a problem that left
+      the news but never got solved”</i> — licensed exactly this zone: avian flu had the headline year,
+      the fade, and the unsolved ending. I chose to build it.</dd>
+    <dt>Sources verified by my own clicks</dt><dd>The USDA APHIS livestock page and the Orphanet
+      registries page (the reserve plan's anchor) were verified from my own network on 10 December 2026;
+      the sandbox the assistant works from is blocked from both, so the human clicks are part of the
+      evidence trail.</dd>
+  </dl>
+</div></section>
+
+<section id="evidence"><div class="wrap">
+  <div class="kicker">6 — evidence log</div>
+  <h2>Every number's source</h2>
+  <div class="tblwrap" style="margin-top:16px">
+    <table><thead><tr><th>Source</th><th>What it verified</th><th>Accessed</th></tr></thead><tbody>
+      <tr><td><a href="https://data.cdc.gov/resource/mtpu-urpp.json" target="_blank" rel="noopener">CDC NWSS A(H5) feed (mtpu-urpp)</a></td>
+        <td>All county numbers on this page: 10,474 samples / 209 detections / 90 days; Oregon rows re-checked raw</td>
+        <td class="num">Dec 13, 2026 (live, event)</td></tr>
+      <tr><td><a href="https://www.cdc.gov/bird-flu/situation-summary/index.html" target="_blank" rel="noopener">CDC bird-flu situation summary</a></td>
+        <td>76 human cases, 3 deaths; 46 cases tied to dairy herds</td><td class="num">Dec 12, 2026 (page updated Dec 4)</td></tr>
+      <tr><td><a href="https://www.cidrap.umn.edu/avian-influenza-bird-flu/uptick-h5n1-avian-flu-activity-continues-across-north-america" target="_blank" rel="noopener">CIDRAP activity report</a></td>
+        <td>26 cattle detections in 30 days; Yakima Valley cluster; 3 dairy-worker cases and the first dairy-cattle-exposure death; 4.02M birds / 32 flocks in 30 days</td>
+        <td class="num">Dec 12, 2026 (article Nov 25)</td></tr>
+      <tr><td><a href="https://www.cidrap.umn.edu/avian-influenza-bird-flu/usda-confirms-first-h5n1-avian-flu-detection-nebraska-dairy-cows" target="_blank" rel="noopener">CIDRAP herd-total report</a></td>
+        <td>1,790 total affected dairy herds; “detections dropped sharply over the warm-weather months”</td>
+        <td class="num">Dec 12, 2026 (article Sep 15, 2025)</td></tr>
+      <tr><td><a href="https://www.aphis.usda.gov/news/agency-announcements/usda-confirms-highly-pathogenic-avian-influenza-two-dairy-herds" target="_blank" rel="noopener">USDA APHIS announcement</a></td>
+        <td>19 states with dairy infections since Mar 2024; “cases in only a small number of states this year” (Oct 8, 2026)</td><td class="num">Dec 12, 2026</td></tr>
+      <tr><td><a href="https://www.avma.org/resources-tools/animal-health-and-welfare/animal-health/avian-influenza/avian-influenza-virus-type-h5n1-us-dairy-cattle" target="_blank" rel="noopener">AVMA H5N1 dairy tracker</a></td>
+        <td>The 22-state dairy-H5N1 list used by the dairy flag</td><td class="num">Dec 12, 2026 (page updated Nov 11)</td></tr>
+      <tr><td><a href="https://www.congress.gov/crs_external_products/IF/HTML/IF12837.html" target="_blank" rel="noopener">CRS report IF12837</a></td>
+        <td>≈26,000 licensed US dairy herds (denominator); 689 herds in 15 states through Dec 2024</td><td class="num">Dec 12, 2026</td></tr>
+      <tr><td><a href="https://www.cidrap.umn.edu/avian-influenza-bird-flu/public-ignorance-apathy-toward-avian-flu-could-threaten-containment" target="_blank" rel="noopener">CUNY/AJPH survey coverage</a></td>
+        <td>The four “silence” statistics (survey of 10,000 adults, fielded Aug 2024)</td><td class="num">Dec 12, 2026 (published Apr 2025)</td></tr>
+      <tr><td><a href="https://www.aphis.usda.gov/livestock-poultry-disease/avian/avian-influenza/hpai-detections/hpai-confirmed-cases-livestock" target="_blank" rel="noopener">USDA APHIS livestock page</a></td>
+        <td>Official case-by-state page (assistant sandbox got HTTP 403; verified from my own network Dec 10, 2026)</td><td class="num">Dec 10, 2026 (my click)</td></tr>
+      <tr><td><a href="https://www.cdc.gov/wastewater/emerging-viruses/h5.html" target="_blank" rel="noopener">CDC H5 wastewater map</a></td>
+        <td>The official site-level view that this tool's county join does not exist elsewhere</td><td class="num">Dec 12, 2026</td></tr>
+    </tbody></table>
+  </div>
+</div></section>
+
+<section id="methods"><div class="wrap">
+  <div class="kicker">7 — methods &amp; limits</div>
+  <h2>What this is, and what it isn't</h2>
+  <p><b>Method.</b> During the event (13 Dec 2026, 00:10 UTC) I pulled every A(H5) row from the CDC's
+     public Socrata feed for the trailing 90 days (10,474 samples after deduplication by county-day),
+     aggregated by county FIPS, and joined each county's state against the AVMA dairy-H5N1 state list.
+     Signal tiers and the watch score use the visible weights in the tool section. No data was cached
+     before the event; the scored repository began empty.</p>
+  <p><b>Limit 1 — source ambiguity.</b> A wastewater detection does not say whether the viral RNA came
+     from a person, spilled milk, or animal waste from a shed. The next step is weighting detections by
+     local cattle density and milk-shed geography, which the county join makes possible.</p>
+  <p><b>Limit 2 — coverage bias.</b> 400 counties in 45 states were sampled in the window, but
+     sampling frequency varies by site, and rural dairy counties are the least covered. Absence of
+     signal in a thin-sampled county is absence of sampling, not absence of virus. Next step: a
+     coverage-audit view so the map never overstates calm.</p>
+  <p><b>Limit 3 — state-level join.</b> APHIS publishes herd confirmations by state, not county, so the
+     dairy half of the join is a state flag today, not a per-county overlay. Next step: parse the full
+     APHIS dataset into county-level premises data.</p>
+  <p><b>Limit 4 — one pull, one moment.</b> This is a snapshot from one live pull during the event, not
+     a continuously monitored feed. The named next step beyond the event is a scheduled weekly refresh
+     with change alerts for subscribed counties.</p>
+</div></section>
+
+<footer><div class="wrap">
+  <p><b style="color:var(--text)">Declarations.</b> An AI assistant (agent mode) was used for research
+     compilation across the ten zones, for code generation under my direction during the event, and for
+     document assembly. Problem selection, source verification from my own network, the two anchor page
+     clicks, and the final read of every submitted answer were mine. All project code was written during
+     the event after the kickoff phrase was published; no project code existed before it.</p>
+  <p>Built for the Blind Spot Hackathon 2026 (key phrase: “After the headlines”). Data: CDC NWSS via
+     data.cdc.gov (mtpu-urpp), USDA APHIS, and the cited sources, pulled live 13 December 2026.
+     H5 Watch is a watchboard, not a forecast.</p>
+</div></footer>
+
+<script>
+const D = [["41067","Washington","OR",44,17,"2026-12-03",220000],["41005","Clackamas","OR",23,15,"2026-12-02",26597],["02110","Juneau","AK",65,14,"2026-12-02",22000],["02090","Fairbanks North Star","AK",35,12,"2026-12-08",92000],["48113","Dallas","TX",182,12,"2026-12-07",1000000],["02020","Anchorage","AK",84,11,"2026-12-08",220000],["41041","Lincoln","OR",23,11,"2026-12-02",10400],["41047","Marion","OR",33,10,"2026-12-01",229000],["41057","Tillamook","OR",12,8,"2026-12-02",27748],["41039","Lane","OR",23,8,"2026-12-02",235155],["41029","Jackson","OR",15,8,"2026-11-29",133708],["41051","Multnomah","OR",12,8,"2026-11-15",662235],["41009","Columbia","OR",11,7,"2026-12-02",13739],["41019","Douglas","OR",9,6,"2026-12-02",30000],["41035","Klamath","OR",11,6,"2026-11-24",20840],["41071","Yamhill","OR",11,5,"2026-11-29",34615],["41043","Linn","OR",10,5,"2026-11-25",57785],["41003","Benton","OR",11,5,"2026-11-25",58856],["41033","Josephine","OR",10,4,"2026-11-19",37725],["17031","Cook","IL",167,3,"2026-12-03",721207],["41065","Wasco","OR",7,3,"2026-12-03",15276],["41011","Coos","OR",11,3,"2026-11-30",9975],["41007","Clatsop","OR",10,3,"2026-11-18",11326],["53053","Pierce","WA",30,2,"2026-12-02",295855],["53037","Kittitas","WA",8,2,"2026-12-02",21761],["41053","Polk","OR",6,2,"2026-11-17",16555],["41017","Deschutes","OR",6,2,"2026-10-27",92850],["06083","Santa Barbara","CA",85,1,"2026-12-08",97000],["05119","Pulaski","AR",30,1,"2026-12-07",32043],["34025","Monmouth","NJ",159,1,"2026-12-07",100000],["31109","Lancaster","NE",93,1,"2026-12-07",240000],["06055","Napa","CA",70,1,"2026-12-07",83300],["16057","Latah","ID",10,1,"2026-12-07",25500],["23005","Cumberland","ME",38,1,"2026-12-07",65000],["42045","Delaware","PA",36,1,"2026-12-06",220000],["46135","Yankton","SD",37,1,"2026-12-06",20000],["34027","Morris","NJ",46,1,"2026-12-04",90000],["34001","Atlantic","NJ",47,1,"2026-12-03",250000],["44001","Bristol","RI",16,1,"2026-12-01",21100],["06019","Fresno","CA",35,1,"2026-12-01",650000],["53077","Yakima","WA",4,1,"2026-11-29",117072],["44005","Newport","RI",14,1,"2026-11-29",41600],["36121","Wyoming","NY",4,1,"2026-11-24",3448],["41045","Malheur","OR",1,1,"2026-10-05",12000],["06061","Placer","CA",34,0,"2026-12-08",127000],["06095","Solano","CA",42,0,"2026-12-08",155000],["32003","Clark","NV",50,0,"2026-12-08",1250000],["06067","Sacramento","CA",86,0,"2026-12-08",1480000],["23013","Knox","ME",13,0,"2026-12-08",7000],["06079","San Luis Obispo","CA",116,0,"2026-12-08",47545],["18105","Monroe","IN",50,0,"2026-12-08",67500],["24003","Anne Arundel","MD",66,0,"2026-12-08",150078],["23017","Oxford","ME",16,0,"2026-12-08",1500],["32031","Washoe","NV",21,0,"2026-12-08",350000],["51730","Petersburg City","VA",16,0,"2026-12-08",33458],["06085","Santa Clara","CA",340,0,"2026-12-08",1500000],["06057","Nevada","CA",1,0,"2026-12-08",13754],["16005","Bannock","ID",13,0,"2026-12-08",74708],["23023","Sagadahoc","ME",15,0,"2026-12-08",8700],["50007","Chittenden","VT",63,0,"2026-12-08",30000],["48167","Galveston","TX",38,0,"2026-12-08",115000],["06111","Ventura","CA",44,0,"2026-12-08",250000],["50023","Washington","VT",38,0,"2026-12-08",10100],["06077","San Joaquin","CA",22,0,"2026-12-08",68000],["06081","San Mateo","CA",74,0,"2026-12-08",199000],["34035","Somerset","NJ",60,0,"2026-12-08",130000],["42091","Montgomery","PA",28,0,"2026-12-08",17000],["06001","Alameda","CA",117,0,"2026-12-08",342000],["23031","York","ME",9,0,"2026-12-08",20000],["12033","Escambia","FL",15,0,"2026-12-08",207000],["42071","Lancaster","PA",15,0,"2026-12-08",125000],["23003","Aroostook","ME",13,0,"2026-12-08",5000],["51005","Alleghany","VA",22,0,"2026-12-08",15000],["06013","Contra Costa","CA",79,0,"2026-12-07",495000],["06047","Merced","CA",37,0,"2026-12-07",91000],["06065","Riverside","CA",74,0,"2026-12-07",350000],["19179","Wapello","IA",37,0,"2026-12-07",25529],["26081","Kent","MI",37,0,"2026-12-07",75000],["51179","Stafford","VA",82,0,"2026-12-07",100000],["53061","Snohomish","WA",74,0,"2026-12-07",173800],["26099","Macomb","MI",36,0,"2026-12-07",140000],["20177","Shawnee","KS",29,0,"2026-12-07",95000],["05009","Boone","AR",37,0,"2026-12-07",15000],["18057","Hamilton","IN",43,0,"2026-12-07",98000],["48339","Montgomery","TX",72,0,"2026-12-07",70000],["01073","Jefferson","AL",181,0,"2026-12-07",225000],["16001","Ada","ID",74,0,"2026-12-07",206629],["19103","Johnson","IA",48,0,"2026-12-07",75000],["37107","Lenoir","NC",35,0,"2026-12-07",25000],["48479","Webb","TX",83,0,"2026-12-07",140000],["17043","Du Page","IL",72,0,"2026-12-07",86000],["22071","Orleans","LA",75,0,"2026-12-07",333406],["10005","Sussex","DE",60,0,"2026-12-07",75000],["27109","Olmsted","MN",57,0,"2026-12-07",121395],["26073","Isabella","MI",40,0,"2026-12-07",25629],["35049","Santa Fe","NM",8,0,"2026-12-07",87000],["09001","Fairfield","CT",37,0,"2026-12-07",140000],["20045","Douglas","KS",36,0,"2026-12-07",80000],["20169","Saline","KS",37,0,"2026-12-07",47000],["46005","Beadle","SD",14,0,"2026-12-07",14000],["06071","San Bernardino","CA",70,0,"2026-12-07",890000],["32510","Carson City","NV",13,0,"2026-12-07",60000],["06053","Monterey","CA",35,0,"2026-12-07",262000],["12099","Palm Beach","FL",37,0,"2026-12-07",90000],["33015","Rockingham","NH",58,0,"2026-12-07",40000],["06113","Yolo","CA",71,0,"2026-12-07",68000],["39099","Mahoning","OH",37,0,"2026-12-07",174000],["15001","Hawaii","HI",38,0,"2026-12-07",32604],["06097","Sonoma","CA",39,0,"2026-12-07",230000],["49035","Salt Lake","UT",104,0,"2026-12-07",600000],["48485","Wichita","TX",36,0,"2026-12-07",90000],["16055","Kootenai","ID",35,0,"2026-12-07",50540],["55073","Marathon","WI",48,0,"2026-12-07",44000],["26161","Washtenaw","MI",37,0,"2026-12-07",125000],["37067","Forsyth","NC",35,0,"2026-12-07",92000],["55025","Dane","WI",43,0,"2026-12-07",424000],["42019","Butler","PA",13,0,"2026-12-07",45000],["24037","Saint Marys","MD",33,0,"2026-12-07",55000],["24043","Washington","MD",37,0,"2026-12-07",90000],["06051","Mono","CA",14,0,"2026-12-07",8200],["33019","Sullivan","NH",22,0,"2026-12-07",6500],["34011","Cumberland","NJ",77,0,"2026-12-07",50000],["19139","Muscatine","IA",37,0,"2026-12-07",24400],["06041","Marin","CA",59,0,"2026-12-07",104250],["36075","Oswego","NY",37,0,"2026-12-07",30000],["27049","Goodhue","MN",60,0,"2026-12-07",16547],["23019","Penobscot","ME",36,0,"2026-12-07",40000],["49049","Utah","UT",150,0,"2026-12-07",253112],["54069","Ohio","WV",37,0,"2026-12-07",100000],["37195","Wilson","NC",33,0,"2026-12-07",50000],["12103","Pinellas","FL",104,0,"2026-12-07",94218],["19045","Clinton","IA",37,0,"2026-12-06",29300],["25013","Hampden","MA",13,0,"2026-12-06",55000],["25027","Worcester","MA",36,0,"2026-12-06",250000],["06087","Santa Cruz","CA",50,0,"2026-12-06",164000],["47157","Shelby","TN",35,0,"2026-12-06",400000],["06037","Los Angeles","CA",116,0,"2026-12-06",4000000],["12095","Orange","FL",141,0,"2026-12-06",195299],["55003","Ashland","WI",11,0,"2026-12-06",8200],["26075","Jackson","MI",35,0,"2026-12-06",90000],["12086","Miami-Dade","FL",68,0,"2026-12-06",829725],["55057","Juneau","WI",11,0,"2026-12-06",4400],["18019","Clark","IN",72,0,"2026-12-06",25000],["13121","Fulton","GA",247,0,"2026-12-06",600000],["42043","Dauphin","PA",36,0,"2026-12-06",125000],["12073","Leon","FL",36,0,"2026-12-06",212065],["23001","Androscoggin","ME",35,0,"2026-12-06",60000],["18141","St Joseph","IN",33,0,"2026-12-06",130000],["55101","Racine","WI",10,0,"2026-12-06",139000],["19127","Marshall","IA",36,0,"2026-12-06",27400],["55039","Fond Du Lac","WI",11,0,"2026-12-06",65000],["55133","Waukesha","WI",9,0,"2026-12-06",51000],["48097","Cooke","TX",36,0,"2026-12-04",17300],["55009","Brown","WI",11,0,"2026-12-04",43000],["34007","Camden","NJ",22,0,"2026-12-03",525000],["20209","Wyandotte","KS",103,0,"2026-12-03",90000],["08035","Douglas","CO",73,0,"2026-12-03",60571],["34019","Hunterdon","NJ",23,0,"2026-12-03",9440],["06063","Plumas","CA",21,0,"2026-12-03",4217],["33017","Strafford","NH",49,0,"2026-12-03",33000],["26055","Grand Traverse","MI",40,0,"2026-12-03",45000],["27067","Kandiyohi","MN",24,0,"2026-12-03",21015],["27003","Anoka","MN",23,0,"2026-12-03",11786],["06059","Orange","CA",35,0,"2026-12-03",1800000],["36109","Tompkins","NY",23,0,"2026-12-03",90000],["34037","Sussex","NJ",24,0,"2026-12-03",7751],["06023","Humboldt","CA",34,0,"2026-12-02",45000],["53011","Clark","WA",37,0,"2026-12-02",162100],["06101","Sutter","CA",30,0,"2026-12-02",70000],["06075","San Francisco","CA",81,0,"2026-12-02",11738],["53057","Skagit","WA",11,0,"2026-12-02",35600],["53071","Walla Walla","WA",7,0,"2026-12-02",33000],["27141","Sherburne","MN",22,0,"2026-12-02",25835],["06033","Lake","CA",32,0,"2026-12-02",13200],["06031","Kings","CA",23,0,"2026-12-02",56000],["27105","Nobles","MN",24,0,"2026-12-02",13947],["24023","Garrett","MD",13,0,"2026-12-02",3000],["53063","Spokane","WA",15,0,"2026-12-02",225000],["21111","Jefferson","KY",33,0,"2026-12-02",426007],["27083","Lyon","MN",24,0,"2026-12-02",13628],["27111","Otter Tail","MN",22,0,"2026-12-02",14119],["32007","Elko","NV",11,0,"2026-12-02",20800],["06073","San Diego","CA",71,0,"2026-12-02",2200000],["56039","Teton","WY",8,0,"2026-12-02",13000],["44007","Providence","RI",29,0,"2026-12-02",240000],["34033","Salem","NJ",11,0,"2026-12-02",5500],["39133","Portage","OH",3,0,"2026-12-02",29000],["53067","Thurston","WA",10,0,"2026-12-02",119790],["34021","Mercer","NJ",21,0,"2026-12-02",76500],["34005","Burlington","NJ",21,0,"2026-12-02",19980],["34003","Bergen","NJ",24,0,"2026-12-02",564563],["27053","Hennepin","MN",22,0,"2026-12-02",12971],["06029","Kern","CA",28,0,"2026-12-02",168750],["34017","Hudson","NJ",24,0,"2026-12-02",145000],["34029","Ocean","NJ",44,0,"2026-12-02",261652],["06099","Stanislaus","CA",35,0,"2026-12-02",86000],["27047","Freeborn","MN",22,0,"2026-12-02",18544],["06007","Butte","CA",56,0,"2026-12-02",101299],["02122","Kenai Peninsula","AK",21,0,"2026-12-02",8000],["31145","Red Willow","NE",2,0,"2026-12-01",7446],["48213","Henderson","TX",11,0,"2026-12-01",13503],["42101","Philadelphia","PA",6,0,"2026-12-01",1004057],["06089","Shasta","CA",42,0,"2026-12-01",60000],["48029","Bexar","TX",18,0,"2026-12-01",18000],["48001","Anderson","TX",11,0,"2026-12-01",19372],["44003","Kent","RI",18,0,"2026-12-01",60224],["48209","Hays","TX",22,0,"2026-12-01",80000],["31141","Platte","NE",5,0,"2026-12-01",24464],["48323","Maverick","TX",10,0,"2026-12-01",47058],["48121","Denton","TX",33,0,"2026-12-01",166774],["31053","Dodge","NE",10,0,"2026-12-01",28000],["48453","Travis","TX",33,0,"2026-12-01",596153],["27037","Dakota","MN",19,0,"2026-12-01",22154],["33009","Grafton","NH",20,0,"2026-12-01",11000],["48441","Taylor","TX",11,0,"2026-12-01",125000],["48215","Hidalgo","TX",21,0,"2026-12-01",70000],["48003","Andrews","TX",11,0,"2026-12-01",13502],["27163","Washington","MN",43,0,"2026-12-01",114148],["48309","Mclennan","TX",11,0,"2026-12-01",203344],["53025","Grant","WA",1,0,"2026-12-01",8475],["31055","Douglas","NE",4,0,"2026-12-01",160118],["48439","Tarrant","TX",10,0,"2026-12-01",1000000],["39153","Summit","OH",1,0,"2026-12-01",363897],["33011","Hillsborough","NH",43,0,"2026-12-01",172000],["06015","Del Norte","CA",22,0,"2026-12-01",15372],["31001","Adams","NE",3,0,"2026-12-01",25152],["27171","Wright","MN",20,0,"2026-12-01",16168],["34031","Passaic","NJ",24,0,"2026-12-01",54000],["48041","Brazos","TX",11,0,"2026-12-01",58250],["48245","Jefferson","TX",11,0,"2026-12-01",112193],["53031","Jefferson","WA",9,0,"2026-12-01",10000],["28059","Jackson","MS",64,0,"2026-12-01",34333],["53021","Franklin","WA",5,0,"2026-12-01",73000],["48199","Hardin","TX",11,0,"2026-12-01",34000],["48187","Guadalupe","TX",10,0,"2026-12-01",75000],["34039","Union","NJ",24,0,"2026-12-01",204148],["27137","Saint Louis","MN",23,0,"2026-11-30",100919],["31185","York","NE",12,0,"2026-11-30",8200],["33005","Cheshire","NH",12,0,"2026-11-30",30000],["51191","Washington","VA",12,0,"2026-11-30",7300],["51069","Frederick","VA",18,0,"2026-11-30",16563],["48423","Smith","TX",18,0,"2026-11-30",43682],["36065","Oneida","NY",5,0,"2026-11-30",55215],["31081","Hamilton","NE",1,0,"2026-11-30",5000],["44009","Washington","RI",4,0,"2026-11-30",16500],["51121","Montgomery","VA",19,0,"2026-11-30",52500],["51710","Norfolk City","VA",12,0,"2026-11-30",78322],["02050","Bethel","AK",11,0,"2026-11-30",6500],["36063","Niagara","NY",5,0,"2026-11-30",48196],["31131","Otoe","NE",1,0,"2026-11-30",8000],["27013","Blue Earth","MN",23,0,"2026-11-30",63910],["51067","Franklin","VA",16,0,"2026-11-30",5000],["36087","Rockland","NY",19,0,"2026-11-30",207430],["48183","Gregg","TX",20,0,"2026-11-30",82103],["31019","Buffalo","NE",2,0,"2026-11-30",34782],["36067","Onondaga","NY",4,0,"2026-11-30",242377],["36023","Cortland","NY",5,0,"2026-11-30",26950],["36055","Monroe","NY",12,0,"2026-11-30",487322],["33007","Coos","NH",11,0,"2026-11-30",9000],["36043","Herkimer","NY",2,0,"2026-11-30",13924],["27097","Morrison","MN",22,0,"2026-11-30",9140],["31045","Dawes","NE",3,0,"2026-11-30",5207],["06017","El Dorado","CA",20,0,"2026-11-30",125000],["27061","Itasca","MN",23,0,"2026-11-30",11200],["36119","Westchester","NY",33,0,"2026-11-29",523765],["10003","New Castle","DE",13,0,"2026-11-29",539000],["26025","Calhoun","MI",2,0,"2026-11-29",70000],["39049","Franklin","OH",1,0,"2026-11-29",645940],["39043","Erie","OH",1,0,"2026-11-29",55000],["51087","Henrico","VA",11,0,"2026-11-29",330000],["51107","Loudoun","VA",10,0,"2026-11-29",300000],["31079","Hall","NE",2,0,"2026-11-29",53361],["26005","Allegan","MI",1,0,"2026-11-29",3777],["53029","Island","WA",10,0,"2026-11-29",24180],["10001","Kent","DE",2,0,"2026-11-29",130000],["26057","Gratiot","MI",2,0,"2026-11-29",8976],["41027","Hood River","OR",3,0,"2026-11-28",7800],["36007","Broome","NY",11,0,"2026-11-24",52501],["36071","Orange","NY",7,0,"2026-11-24",42921],["36089","Saint Lawrence","NY",9,0,"2026-11-24",22552],["36001","Albany","NY",7,0,"2026-11-24",109426],["36091","Saratoga","NY",3,0,"2026-11-24",152482],["27079","Le Sueur","MN",13,0,"2026-11-24",5173],["36025","Delaware","NY",3,0,"2026-11-24",3581],["26103","Marquette","MI",1,0,"2026-11-24",25000],["36029","Erie","NY",17,0,"2026-11-24",431141],["36077","Otsego","NY",6,0,"2026-11-24",19383],["36011","Cayuga","NY",4,0,"2026-11-24",31814],["36069","Ontario","NY",6,0,"2026-11-24",17936],["36045","Jefferson","NY",11,0,"2026-11-24",26270],["36083","Rensselaer","NY",2,0,"2026-11-24",79699],["27065","Kanabec","MN",10,0,"2026-11-24",3772],["36097","Schuyler","NY",5,0,"2026-11-24",3656],["36123","Yates","NY",8,0,"2026-11-24",5339],["39057","Greene","OH",1,0,"2026-11-23",4100],["36111","Ulster","NY",6,0,"2026-11-23",26599],["55127","Walworth","WI",11,0,"2026-11-23",30000],["55071","Manitowoc","WI",11,0,"2026-11-23",34500],["55111","Sauk","WI",13,0,"2026-11-23",13000],["26153","Schoolcraft","MI",1,0,"2026-11-23",3412],["55105","Rock","WI",10,0,"2026-11-23",63500],["26043","Dickinson","MI",1,0,"2026-11-23",13500],["55021","Columbia","WI",13,0,"2026-11-23",11000],["55135","Waupaca","WI",23,0,"2026-11-23",8000],["36021","Columbia","NY",3,0,"2026-11-23",6374],["55053","Jackson","WI",12,0,"2026-11-23",5000],["55059","Kenosha","WI",10,0,"2026-11-23",122000],["55063","La Crosse","WI",10,0,"2026-11-23",85000],["55109","Saint Croix","WI",11,0,"2026-11-23",19680],["55045","Green","WI",10,0,"2026-11-23",11000],["36027","Dutchess","NY",4,0,"2026-11-23",38207],["55139","Winnebago","WI",10,0,"2026-11-23",78300],["55117","Sheboygan","WI",11,0,"2026-11-23",70000],["53075","Whitman","WA",12,0,"2026-11-22",35812],["55031","Douglas","WI",10,0,"2026-11-22",28000],["26065","Ingham","MI",1,0,"2026-11-22",22500],["39077","Huron","OH",1,0,"2026-11-22",17000],["41059","Umatilla","OR",8,0,"2026-11-20",17500],["36113","Warren","NY",5,0,"2026-11-19",23462],["36099","Seneca","NY",3,0,"2026-11-19",6961],["15003","Honolulu","HI",60,0,"2026-11-18",390000],["36079","Putnam","NY",5,0,"2026-11-18",4480],["15007","Kauai","HI",8,0,"2026-11-18",10000],["45043","Georgetown","SC",4,0,"2026-11-18",12000],["18093","Lawrence","IN",3,0,"2026-11-18",12000],["18163","Vanderburgh","IN",4,0,"2026-11-18",61000],["18005","Bartholomew","IN",2,0,"2026-11-18",50000],["39173","Wood","OH",2,0,"2026-11-17",32000],["36093","Schenectady","NY",4,0,"2026-11-17",78444],["36009","Cattaraugus","NY",2,0,"2026-11-17",17760],["18157","Tippecanoe","IN",3,0,"2026-11-17",60000],["48469","Victoria","TX",8,0,"2026-11-17",65800],["49043","Summit","UT",30,0,"2026-11-17",23304],["36051","Livingston","NY",7,0,"2026-11-17",15688],["49053","Washington","UT",33,0,"2026-11-16",92047],["18035","Delaware","IN",1,0,"2026-11-16",67000],["49003","Box Elder","UT",33,0,"2026-11-16",21443],["49051","Wasatch","UT",34,0,"2026-11-16",19936],["49045","Tooele","UT",18,0,"2026-11-16",36244],["49047","Uintah","UT",18,0,"2026-11-16",29513],["18037","Dubois","IN",2,0,"2026-11-16",16000],["49007","Carbon","UT",18,0,"2026-11-16",17312],["49011","Davis","UT",54,0,"2026-11-16",84981],["49021","Iron","UT",16,0,"2026-11-16",32451],["49005","Cache","UT",33,0,"2026-11-16",94005],["36013","Chautauqua","NY",10,0,"2026-11-16",32501],["26107","Mecosta","MI",1,0,"2026-11-15",21000],["39169","Wayne","OH",2,0,"2026-11-15",27000],["36115","Washington","NY",4,0,"2026-11-12",12260],["36017","Chenango","NY",2,0,"2026-11-12",6734],["55043","Grant","WI",7,0,"2026-11-11",4264],["55075","Marinette","WI",18,0,"2026-11-11",11000],["18003","Allen","IN",1,0,"2026-11-11",315000],["36107","Tioga","NY",3,0,"2026-11-11",3750],["26053","Gogebic","MI",1,0,"2026-11-10",6500],["36117","Wayne","NY",2,0,"2026-11-10",8931],["55033","Dunn","WI",3,0,"2026-11-10",16000],["55069","Lincoln","WI",5,0,"2026-11-09",9700],["18097","Marion","IN",3,0,"2026-11-09",800000],["18085","Kosciusko","IN",1,0,"2026-11-08",21600],["36057","Montgomery","NY",2,0,"2026-11-05",19679],["48377","Presidio","TX",1,0,"2026-11-04",5000],["53005","Benton","WA",2,0,"2026-11-04",15000],["36015","Chemung","NY",2,0,"2026-11-04",38037],["39093","Lorain","OH",1,0,"2026-11-03",72000],["26165","Wexford","MI",1,0,"2026-11-01",10450],["39175","Wyandot","OH",1,0,"2026-11-01",6700],["49013","Duchesne","UT",11,0,"2026-10-29",6790],["36037","Genesee","NY",2,0,"2026-10-29",16459],["55123","Vernon","WI",4,0,"2026-10-28",4400],["36105","Sullivan","NY",2,0,"2026-10-28",6639],["36101","Steuben","NY",1,0,"2026-10-27",5941],["55097","Portage","WI",8,0,"2026-10-26",27000],["36031","Essex","NY",1,0,"2026-10-26",6264],["36095","Schoharie","NY",2,0,"2026-10-21",5326],["18177","Wayne","IN",1,0,"2026-10-20",36000],["18113","Noble","IN",1,0,"2026-10-14",10000],["36033","Franklin","NY",1,0,"2026-10-08",7175],["08085","Montrose","CO",6,0,"2026-09-30",30857],["08005","Arapahoe","CO",6,0,"2026-09-30",247443],["08077","Mesa","CO",5,0,"2026-09-30",89286],["08107","Routt","CO",6,0,"2026-09-30",43741],["08123","Weld","CO",5,0,"2026-09-30",83319],["08113","San Miguel","CO",6,0,"2026-09-30",15000],["08097","Pitkin","CO",5,0,"2026-09-29",5500],["08059","Jefferson","CO",5,0,"2026-09-28",345454],["08001","Adams","CO",5,0,"2026-09-28",40071],["08067","La Plata","CO",5,0,"2026-09-28",23429],["08045","Garfield","CO",5,0,"2026-09-28",16714],["08003","Alamosa","CO",5,0,"2026-09-28",18364],["39107","Mercer","OH",1,0,"2026-09-28",4800],["08089","Otero","CO",5,0,"2026-09-28",29643],["08101","Pueblo","CO",5,0,"2026-09-28",96515],["08031","Denver","CO",5,0,"2026-09-28",709904],["31157","Scotts Bluff","NE",1,0,"2026-09-28",15298],["08069","Larimer","CO",5,0,"2026-09-28",92127],["08013","Boulder","CO",5,0,"2026-09-28",89383],["08041","El Paso","CO",13,0,"2026-09-28",406059],["08117","Summit","CO",6,0,"2026-09-28",35643],["36049","Lewis","NY",1,0,"2026-09-23",3953]];
+const DAIRY = ["AZ", "CA", "CO", "IA", "ID", "IN", "KS", "MI", "MN", "NC", "NE", "NM", "NV", "OH", "OK", "OR", "SD", "TX", "UT", "WA", "WI", "WY"];
+const tiers = c => {
+  const r = c[4] / c[3];
+  if (c[3] >= 10 && r >= 0.10 && c[4] > 0) return "sustained";
+  if (c[4] >= 2) return "repeated";
+  if (c[4] == 1) return "single";
+  if (c[3] >= 5) return "clear";
+  return "thin";
+};
+const INTERP = {
+  sustained: "A(H5) repeatedly found here in the last 90 days — among the densest signals in the national feed right now.",
+  repeated:  "Multiple A(H5) detections in the window — a live signal worth watching.",
+  single:    "One detection in the window — isolated so far.",
+  clear:     "Sampled regularly; no A(H5) detections in the window.",
+  thin:      "Too few samples to say anything — that is coverage, not calm."
+};
+const score = c => {
+  const r = c[4] / c[3];
+  let p = Math.min(r / 0.5, 1) * 45;
+  const d = (new Date("2026-12-13") - new Date(c[5])) / 86400000;
+  p += d <= 14 ? 25 : (d <= 30 ? 18 : 8);
+  p += Math.min(c[3] / 20, 1) * 20;
+  if (DAIRY.includes(c[2])) p += 10;
+  return Math.round(p);
+};
+const TB = document.getElementById("tb");
+let sortK = 5, sortAsc = false, openRow = -1;
+
+function fmtPop(p){ return p ? p.toLocaleString() : "—"; }
+
+function render(){
+  const st = document.getElementById("stateSel").value;
+  const q = document.getElementById("q").value.toLowerCase();
+  const onlyDet = document.getElementById("onlyDet").checked;
+  let rows = D.filter(c =>
+    (st === "all" || c[2] === st) &&
+    (!q || (c[1] + " " + c[2]).toLowerCase().includes(q)) &&
+    (!onlyDet || c[4] > 0));
+  rows.sort((a,b) => (a[sortK] > b[sortK]) ? (sortAsc?1:-1) : (a[sortK] < b[sortK] ? (sortAsc?-1:1) : 0));
+  if (sortK === 1) rows.sort((a,b)=> sortAsc ? a[1].localeCompare(b[1]) : b[1].localeCompare(a[1]));
+  TB.innerHTML = "";
+  rows.forEach((c, i) => {
+    const t = tiers(c), rate = c[3] ? (100*c[4]/c[3]).toFixed(1) : "—";
+    const tr = document.createElement("tr");
+    tr.innerHTML =
+      "<td>" + c[1] + "</td><td class='num'>" + c[2] + "</td>" +
+      "<td>" + (DAIRY.includes(c[2]) ? "<span class='dairy'>DAIRY</span>" : "") + "</td>" +
+      "<td class='num'>" + c[3] + "</td><td class='num'>" + c[4] + "</td>" +
+      "<td class='num'>" + rate + "%</td><td class='num'>" + c[5] + "</td>" +
+      "<td><span class='badge b-" + t + "'>" + t.toUpperCase() + "</span></td>";
+    tr.onclick = () => {
+      const ex = tr.nextSibling;
+      if (ex && ex.classList && ex.classList.contains("detail")) { ex.remove(); return; }
+      document.querySelectorAll(".detail").forEach(e => e.remove());
+      const dtr = document.createElement("tr");
+      dtr.className = "detail";
+      const dtd = document.createElement("td");
+      dtd.colSpan = 8;
+      dtd.innerHTML = "<b>" + c[1] + ", " + c[2] + "</b> · watch score <b class='num'>" + score(c) +
+        "/100</b> · population served " + fmtPop(c[6]) + "<br>" + INTERP[t] +
+        (DAIRY.includes(c[2]) ? " State is on the dairy-H5N1 list (AVMA, Nov 2026)." : "");
+      dtr.appendChild(dtd);
+      tr.after(dtr);
+    };
+    TB.appendChild(tr);
+  });
+  document.getElementById("count").textContent =
+    rows.length + " of " + D.length + " counties shown";
+}
+document.querySelectorAll("th[data-k]").forEach(th =>
+  th.onclick = () => {
+    const k = +th.dataset.k;
+    if (sortK === k) sortAsc = !sortAsc; else { sortK = k; sortAsc = k === 1; }
+    render();
+  });
+["stateSel","q"].forEach(id => document.getElementById(id).addEventListener("input", render));
+document.getElementById("onlyDet").addEventListener("change", render);
+render();
+</script>
+</body>
+</html>
