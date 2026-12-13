@@ -76,3 +76,37 @@ interaction tests (slider, span cycle, all three toggles, play/pause, panel coll
 and pixel-palette checks of screenshots at 1280×800 and 375×700 (no horizontal overflow, no
 legend/slider overlap — on ≤640px the standalone legend is hidden and the color scale moves into
 the control panel).
+
+---
+
+# Map default view (owner's pick) + zoom affordance fix
+
+**Timestamp:** 13 December 2026, ~14:00 UTC.
+
+The build book assigned the default first-time view to the project owner. Their pick, now shipped
+as `map.html` defaults:
+
+1. **Camera:** whole continental US, zoom 4 (unchanged).
+2. **Zoom buttons:** the original Leaflet default `+`/`−` control sat top-left, *fully hidden
+   under the control panel* — so the map gave no sign of being zoomable. Fixed: control moved to
+   **top-right** and enlarged (34px buttons, amber hover) so the affordance is unmistakable.
+   Scroll-wheel and pinch zoom were already on.
+3. **Slider:** starts at the week of **2026-11-30** — the last complete week (the Dec 7 week is
+   partial, data through Dec 8; the HUD marks it when selected).
+4. **Window:** the full **13-week** trailing window (the span toggle still cycles 4 → 8 → 13).
+   All three layers on at load. The ▶ button now always restarts from September so the animation
+   tells the whole story.
+
+# Weekly chart rebased to deduplicated numbers
+
+**Found during the map default-view work:** the homepage hero, county table, and map all use the
+county-week aggregate (10,474 samples / 209 detections, deduplicated by county-day), but the
+weekly SVG chart was built from **raw feed-row counts** (11,993 samples / 213 detections — e.g.
+wk of Nov 23 showed 34 raw vs 29 deduplicated). Same page, two definitions of "detection" — the
+hero's 209 did not match the chart's sum.
+
+**Fix:** `h5watch_weekly.json` regenerated from the county-week aggregate, so every number on the
+site now shares the county-day-deduplicated semantics (chart sums to exactly 209 detections /
+10,474 samples; Oregon weekly share still shown in amber). Bar heights, tooltips, aria-label and
+caption regenerated through `h5watch_build.py`. The raw feed-row count (11,993) remains what it
+always was — the pre-dedup row count in the ingest summary — not a "detections" number.
