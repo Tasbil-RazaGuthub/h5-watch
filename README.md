@@ -41,24 +41,29 @@ site-level national trends; WastewaterSCAN is national trends; COVIDPoops19 maps
 No public tool crosses the county-coded A(H5) wastewater signal with dairy-outbreak status.
 Verified with a live pull during the event (13 Dec 2026, 00:10 UTC): 10,474 samples
 in 90 days straight from data.cdc.gov's mtpu-urpp feed — no cache, no prepared data.
+Quantified during the event: of 701 US-state counties with ≥500 milk cows (2022 Census of
+Agriculture), **527 (75%) have zero wastewater samples in the 13-week window** — 5.27 million
+milk cows, including Tulare County, CA, the largest dairy county in the United States.
 
 ## Tractability
 
 Two public feeds, an aggregate-and-join, a transparent watch score with visible weights, a
-filterable county signal board, drill-down detail, and a full-screen county map
-([map.html](map.html)): a Leaflet choropleth of each county's detection share in a rolling
-4/8/13-week window, a coverage layer (which counties are actually sampled — so the map never
-overstates calm), the 22 dairy-H5N1 states as a dashed overlay, and a date slider that steps
-or plays the whole 13-week window. Geometry: US Census counties via the us-atlas CDN (public
-domain); Leaflet 1.9 via CDN — no build step, and the 400-county aggregate renders with no
-performance issues, so no deck.gl fallback was needed.
+filterable county signal board, and drill-down detail. Built solo in the event window as a
+static site with zero external dependencies. The signal board (`index.html`) carries the
+county table; `map.html` renders four toggleable layers (detection choropleth, sampling
+coverage, dairy-cattle-without-monitoring blind spots, APHIS dairy-state overlay) over a
+week slider; `county.html?fips=` is the drill-down: a dual timeline (county wastewater on
+one axis, state APHIS dairy confirmations on the other) plus click-through evidence links —
+including a live Socrata query per county, so every number is one click from its raw rows.
 
 ## Limits (named before the judges find them)
 
 1. **Source ambiguity** — a wastewater detection doesn't distinguish human vs animal origin
    (milk, waste). Next: cattle-density and milk-shed weighting.
 2. **Coverage bias** — sampling frequency varies; rural dairy counties are least covered; absence
-   of signal ≠ absence of virus. Next: a coverage-audit view.
+   of signal ≠ absence of virus. The coverage-audit view shipped: the map's orange layer marks
+   dairy-cattle counties with zero samples. Census county cattle values are suppressed (D) where
+   farms could be identified from them; 1,606 counties carry no milk-cow number.
 3. **State-level join** — APHIS confirms herds by state, so the dairy half is a state flag today.
    Next: county-level premises parsing.
 4. **One snapshot** — a single live pull, not continuous monitoring. Next: scheduled weekly

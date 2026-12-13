@@ -109,6 +109,7 @@
       <div class="lays">
         <div class="lay on" id="layDetect"><i style="background:#ff5252"></i>detects choropleth</div>
         <div class="lay on" id="laySampled"><i style="background:#7dd3fc"></i>sampled counties (coverage)</div>
+        <div class="lay on" id="layCattle"><i style="background:#e8590c"></i>dairy cattle, unmonitored (527)</div>
         <div class="lay on" id="layDairy"><i style="background:#ffb020"></i>dairy-state overlay (APHIS)</div>
       </div>
       <p style="font-size:.72rem;color:var(--muted);margin:10px 0 0;line-height:1.5">
@@ -117,7 +118,8 @@
         <span class="sw" style="background:#a33d3d"></span>1–25% ·
         <span class="sw" style="background:#ff5252"></span>26–50% ·
         <span class="sw" style="background:#c084fc"></span>51–75% ·
-        <span class="sw" style="background:#f0a8ff"></span>76–100%
+        <span class="sw" style="background:#f0a8ff"></span>76–100%<br>
+        <span class="sw" style="background:#e8590c"></span>dairy cattle ≥500 cows (2022 census), <b>no samples in the window</b>
       </p>
       <p class="sumline mono" id="sumline"></p>
       <p class="mono" style="font-size:.7rem" id="totline"></p>
@@ -142,9 +144,10 @@
     <div class="row"><span class="sw" style="background:#ff5252"></span>26–50%</div>
     <div class="row"><span class="sw" style="background:#c084fc"></span>51–75%</div>
     <div class="row"><span class="sw" style="background:#f0a8ff"></span>76–100%</div>
-    <div class="row" style="margin-top:6px"><span class="sw dash"></span>dairy state (APHIS)</div>
+    <div class="row" style="margin-top:6px"><span class="sw" style="background:#e8590c"></span>dairy cattle, no samples</div>
+    <div class="row"><span class="sw dash"></span>dairy state (APHIS)</div>
     <div class="row"><span class="sw line"></span>county sampled</div>
-    <div class="cap">No fill = no samples in the window: absence of signal there is absence of sampling, not absence of virus.</div>
+    <div class="cap">Orange = dairy-cattle counties (≥500 milk cows, 2022 census) with zero samples in the window. Dark = other counties not sampled. Absence of signal where nothing is sampled is absence of sampling, not absence of virus.</div>
   </div>
 
   <div class="tip" id="tip"></div>
@@ -159,6 +162,8 @@ const DAIRY = {"OK":[2,2,2,2,2,2,2,2,3,3,3,4,4],"TX":[38,38,38,40,40,42,42,44,44
 const WEEKS = ["2026-09-14", "2026-09-21", "2026-09-28", "2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07"];   /* week start labels (Mondays) */
 const FIPSABBR = {"01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","12":"FL","13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY","22":"LA","23":"ME","24":"MD","25":"MA","26":"MI","27":"MN","28":"MS","29":"MO","30":"MT","31":"NE","32":"NV","33":"NH","34":"NJ","35":"NM","36":"NY","37":"NC","38":"ND","39":"OH","40":"OK","41":"OR","42":"PA","44":"RI","45":"SC","46":"SD","47":"TN","48":"TX","49":"UT","50":"VT","51":"VA","53":"WA","54":"WV","55":"WI","56":"WY","11":"DC"};
 const MAPSUM = {"detects":209,"samples":10474,"counties":400,"states":45}; /* 90-day totals for the header line */
+const CATTLE = {"06107":["Tulare","CA",480992],"16047":["Gooding","ID",165205],"16083":["Twin Falls","ID",108379],"16053":["Jerome","ID",103043],"04013":["Maricopa","AZ",102800],"48205":["Hartley","TX",92475],"35009":["Curry","NM",78369],"06039":["Madera","CA",78262],"16031":["Cassia","ID",71293],"48069":["Castro","TX",68107],"55019":["Clark","WI",66631],"35005":["Chaves","NM",60562],"35041":["Roosevelt","NM",59685],"27145":["Stearns","MN",57890],"42055":["Franklin","PA",57645],"48143":["Erath","TX",57418],"48369":["Parmer","TX",56420],"20075":["Hamilton","KS",56338],"55061":["Kewaunee","WI",53247],"48117":["Deaf Smith","TX",52135],"48341":["Moore","TX",48300],"26063":["Huron","MI",45975],"41049":["Morrow","OR",44895],"16027":["Canyon","ID",43530],"55115":["Shawano","WI",40052],"08087":["Morgan","CO",38241],"55027":["Dodge","WI",36178],"55087":["Outagamie","WI",35422],"35025":["Lea","NM",35149],"55015":["Calumet","WI",35001],"53073":["Whatcom","WA",33507],"27169":["Winona","MN",33382],"26037":["Clinton","MI",32394],"18073":["Jasper","IN",32310],"12093":["Okeechobee","FL",31720],"50001":["Addison","VT",31363],"19167":["Sioux","IA",30959],"48093":["Comanche","TX",30843],"16063":["Lincoln","ID",29295],"16039":["Elmore","ID",28860],"26113":["Missaukee","MI",28010],"48189":["Hale","TX",27601],"27157":["Wabasha","MN",27545],"20069":["Gray","KS",27450],"50011":["Franklin","VT",27354],"26151":["Sanilac","MI",27261],"48017":["Bailey","TX",26730],"55065":["Lafayette","WI",26337],"48279":["Lamb","TX",25190],"42075":["Lebanon","PA",25000],"19119":["Lyon","IA",24756],"42011":["Berks","PA",24546],"16073":["Owyhee","ID",24518],"36019":["Clinton","NY",24094],"42013":["Blair","PA",23765],"26067":["Ionia","MI",23659],"48111":["Dallam","TX",23186],"55083":["Oconto","WI",23081],"55017":["Chippewa","WI",20608],"55081":["Monroe","WI",20358],"51165":["Rockingham","VA",20242],"55011":["Buffalo","WI",20065],"42041":["Cumberland","PA",19798],"46011":["Brookings","SD",19774],"55121":["Trempealeau","WI",19482],"46099":["Minnehaha","SD",19164],"46051":["Grant","SD",19104],"12041":["Gilchrist","FL",19060],"19191":["Winneshiek","IA",18987],"16067":["Minidoka","ID",18626],"19061":["Dubuque","IA",18579],"46057":["Hamlin","SD",18315],"46101":["Moody","SD",18060],"55049":["Iowa","WI",17779],"55005":["Barron","WI",17310],"27009":["Benton","MN",17161],"55141":["Wood","WI",16958],"46125":["Turner","SD",16225],"55119":["Taylor","WI",16174],"35013":["Do\u00f1a Ana","NM",16167],"16075":["Payette","ID",16096],"26091":["Lenawee","MI",15917],"19149":["Plymouth","IA",15664],"55131":["Washington","WI",15622],"18039":["Elkhart","IN",15389],"55055":["Jefferson","WI",15295],"36053":["Madison","NY",15132],"16051":["Jefferson","ID",15086],"42015":["Bradford","PA",15059],"50019":["Orleans","VT",14989],"26015":["Barry","MI",14774],"55103":["Richland","WI",14705],"42061":["Huntingdon","PA",14291],"26123":["Newaygo","MI",14159],"48223":["Hopkins","TX",14145],"26139":["Ottawa","MI",13994],"06025":["Imperial","CA",13921],"27055":["Houston","MN",13685],"17027":["Clinton","IL",13571],"19005":["Allamakee","IA",13492],"06021":["Glenn","CA",13491],"42099":["Perry","PA",13070],"55095":["Polk","WI",13056],"39125":["Paulding","OH",13017],"18007":["Benton","IN",12754],"39075":["Holmes","OH",12376],"48193":["Hamilton","TX",12279],"27103":["Nicollet","MN",12116],"49027":["Millard","UT",11783],"27153":["Todd","MN",11741],"42111":["Somerset","PA",11676],"26059":["Hillsdale","MI",11541],"55093":["Pierce","WI",11323],"53001":["Adams","WA",11200],"26117":["Montcalm","MI",10989],"42067":["Juniata","PA",10884],"37097":["Iredell","NC",10737],"42009":["Bedford","PA",10704],"42029":["Chester","PA",10601],"27117":["Pipestone","MN",10600],"27093":["Meeker","MN",10489],"16041":["Franklin","ID",10314],"55107":["Rusk","WI",10311],"24021":["Frederick","MD",10229],"17177":["Stephenson","IL",10216],"19043":["Clayton","IA",10160],"48467":["Van Zandt","TX",9512],"55029":["Door","WI",9396],"48009":["Archer","TX",9369],"55047":["Green Lake","WI",9362],"18087":["LaGrange","IN",9334],"42039":["Crawford","PA",9184],"48179":["Gray","TX",9154],"18099":["Marshall","IN",9128],"37151":["Randolph","NC",8929],"13033":["Burke","GA",8837],"27045":["Fillmore","MN",8767],"12121":["Suwannee","FL",8583],"26077":["Kalamazoo","MI",8565],"42087":["Mifflin","PA",8530],"27005":["Becker","MN",8461],"35015":["Eddy","NM",8413],"35029":["Luna","NM",8320],"55091":["Pepin","WI",8309],"19055":["Delaware","IA",8241],"55089":["Ozaukee","WI",8184],"55067":["Langlade","WI",8159],"50017":["Orange","VT",8090],"26109":["Menominee","MI",8077],"55035":["Eau Claire","WI",7995],"39137":["Putnam","OH",7993],"27143":["Sibley","MN",7972],"49039":["Sanpete","UT",7908],"29009":["Barry","MO",7903],"39005":["Ashland","OH",7894],"39097":["Madison","OH",7843],"26159":["Van Buren","MI",7826],"26133":["Osceola","MI",7818],"39029":["Columbiana","OH",7741],"46039":["Deuel","SD",7688],"31179":["Wayne","NE",7490],"42001":["Adams","PA",7384],"42119":["Union","PA",7367],"39037":["Darke","OH",7331],"40141":["Tillman","OK",7200],"42027":["Centre","PA",7192],"13027":["Brooks","GA",7007],"39157":["Tuscarawas","OH",6905],"42063":["Indiana","PA",6875],"26157":["Tuscola","MI",6859],"23011":["Kennebec","ME",6846],"39149":["Shelby","OH",6764],"18069":["Huntington","IN",6615],"21009":["Barren","KY",6578],"27039":["Dodge","MN",6544],"39065":["Hardin","OH",6487],"19065":["Fayette","IA",6430],"51143":["Pittsylvania","VA",6392],"20131":["Nemaha","KS",6363],"42117":["Tioga","PA",6348],"12049":["Hardee","FL",6258],"39161":["Van Wert","OH",6172],"39139":["Richland","OH",6149],"27019":["Carver","MN",6117],"51015":["Augusta","VA",6113],"26129":["Ogemaw","MI",6103],"39171":["Williams","OH",6025],"42133":["York","PA",6023],"42109":["Snyder","PA",5967],"55137":["Waushara","WI",5853],"42073":["Lawrence","PA",5737],"16011":["Bingham","ID",5728],"36003":["Allegany","NY",5678],"09011":["New London","CT",5664],"53033":["King","WA",5533],"26155":["Shiawassee","MI",5472],"48159":["Franklin","TX",5398],"17189":["Washington","IL",5326],"27131":["Rice","MN",5225],"26121":["Muskegon","MI",5223],"42057":["Fulton","PA",5203],"26149":["St. Joseph","MI",4968],"26011":["Arenac","MI",4864],"31003":["Antelope","NE",4853],"20201":["Washington","KS",4847],"50005":["Caledonia","VT",4841],"17085":["Jo Daviess","IL",4707],"27015":["Brown","MN",4697],"09013":["Tolland","CT",4644],"19093":["Ida","IA",4612],"24013":["Carroll","MD",4572],"27085":["McLeod","MN",4566],"55077":["Marquette","WI",4519],"19059":["Dickinson","IA",4500],"39039":["Defiance","OH",4497],"42085":["Mercer","PA",4486],"39151":["Stark","OH",4481],"19011":["Benton","IA",4418],"39011":["Auglaize","OH",4381],"27133":["Rock","MN",4354],"42021":["Cambria","PA",4285],"39129":["Pickaway","OH",4279],"42035":["Clinton","PA",4239],"42097":["Northumberland","PA",4182],"55023":["Crawford","WI",4168],"42105":["Potter","PA",4166],"42129":["Westmoreland","PA",4153],"21001":["Adair","KY",4121],"48395":["Robertson","TX",4024],"42115":["Susquehanna","PA",3990],"39089":["Licking","OH",3975],"49041":["Sevier","UT",3950],"19143":["Osceola","IA",3921],"21141":["Logan","KY",3902],"23025":["Somerset","ME",3897],"39047":["Fayette","OH",3825],"09015":["Windham","CT",3809],"13211":["Morgan","GA",3775],"55099":["Price","WI",3759],"13237":["Putnam","GA",3746],"09005":["Litchfield","CT",3723],"18091":["LaPorte","IN",3706],"27099":["Mower","MN",3697],"29229":["Wright","MO",3697],"55013":["Burnett","WI",3634],"53041":["Lewis","WA",3631],"12067":["Lafayette","FL",3630],"24029":["Kent","MD",3627],"18179":["Wells","IN",3512],"46079":["Lake","SD",3386],"27101":["Murray","MN",3238],"48459":["Upshur","TX",3232],"48285":["Lavaca","TX",3054],"42123":["Warren","PA",3053],"39007":["Ashtabula","OH",3023],"31177":["Washington","NE",3016],"26007":["Alpena","MI",2995],"19089":["Howard","IA",2982],"27041":["Douglas","MN",2969],"27115":["Pine","MN",2969],"22117":["Washington Parish","LA",2956],"46029":["Codington","SD",2950],"50021":["Rutland","VT",2949],"27121":["Pope","MN",2948],"18001":["Adams","IN",2911],"27081":["Lincoln","MN",2848],"19017":["Bremer","IA",2786],"22105":["Tangipahoa Parish","LA",2736],"18051":["Gibson","IN",2722],"25003":["Berkshire","MA",2705],"21137":["Lincoln","KY",2702],"49057":["Weber","UT",2698],"39155":["Trumbull","OH",2683],"18049":["Fulton","IN",2668],"27173":["Yellow Medicine","MN",2667],"29215":["Texas","MO",2666],"47107":["McMinn","TN",2648],"26035":["Clare","MI",2624],"50013":["Grand Isle","VT",2600],"39101":["Marion","OH",2594],"42017":["Bucks","PA",2589],"39051":["Fulton","OH",2588],"18033":["DeKalb","IN",2572],"36073":["Orleans","NY",2555],"39083":["Knox","OH",2550],"48251":["Johnson","TX",2489],"21047":["Christian","KY",2485],"20155":["Reno","KS",2478],"42005":["Armstrong","PA",2440],"39055":["Geauga","OH",2432],"27139":["Scott","MN",2416],"19037":["Chickasaw","IA",2392],"31095":["Jefferson","NE",2388],"21219":["Todd","KY",2376],"55129":["Washburn","WI",2373],"24015":["Cecil","MD",2357],"17111":["McHenry","IL",2354],"29199":["Scotland","MO",2352],"27129":["Renville","MN",2349],"26093":["Livingston","MI",2321],"39031":["Coshocton","OH",2319],"18135":["Randolph","IN",2317],"42107":["Schuylkill","PA",2309],"39069":["Henry","OH",2304],"21207":["Russell","KY",2300],"13275":["Thomas","GA",2295],"39091":["Logan","OH",2284],"19023":["Butler","IA",2281],"29105":["Laclede","MO",2266],"42037":["Columbia","PA",2233],"29071":["Franklin","MO",2217],"42127":["Wayne","PA",2179],"17049":["Effingham","IL",2167],"13315":["Wilcox","GA",2145],"19131":["Mitchell","IA",2140],"42051":["Fayette","PA",2080],"29167":["Polk","MO",2071],"26145":["Saginaw","MI",2069],"47123":["Monroe","TN",2069],"21169":["Metcalfe","KY",2042],"23027":["Waldo","ME",2038],"08029":["Delta","CO",1979],"50025":["Windham","VT",1976],"53027":["Grays Harbor","WA",1967],"18169":["Wabash","IN",1957],"27059":["Isanti","MN",1954],"48499":["Wood","TX",1936],"21227":["Warren","KY",1918],"38093":["Stutsman","ND",1918],"26069":["Iosco","MI",1914],"26105":["Mason","MI",1914],"28147":["Walthall","MS",1914],"37109":["Lincoln","NC",1911],"17007":["Boone","IL",1909],"29067":["Douglas","MO",1909],"45009":["Bamberg","SC",1880],"29031":["Cape Girardeau","MO",1879],"17051":["Fayette","IL",1859],"30031":["Gallatin","MT",1846],"55113":["Sawyer","WI",1842],"24025":["Harford","MD",1824],"51061":["Fauquier","VA",1811],"51007":["Amelia","VA",1805],"21171":["Monroe","KY",1781],"18103":["Miami","IN",1777],"38049":["McHenry","ND",1775],"50027":["Windsor","VT",1762],"39033":["Crawford","OH",1749],"29097":["Jasper","MO",1741],"39159":["Union","OH",1705],"17035":["Cumberland","IL",1685],"39167":["Washington","OH",1683],"18121":["Parke","IN",1680],"17201":["Winnebago","IL",1672],"29225":["Webster","MO",1656],"39103":["Medina","OH",1641],"26127":["Oceana","MI",1632],"17015":["Carroll","IL",1627],"39019":["Carroll","OH",1589],"17079":["Jasper","IL",1580],"21217":["Taylor","KY",1575],"42125":["Washington","PA",1573],"48077":["Clay","TX",1564],"19097":["Jackson","IA",1563],"51197":["Wythe","VA",1559],"47185":["White","TN",1548],"26045":["Eaton","MI",1530],"47139":["Polk","TN",1518],"42049":["Erie","PA",1513],"27147":["Steele","MN",1507],"21045":["Casey","KY",1484],"25011":["Franklin","MA",1473],"29109":["Lawrence","MO",1472],"31159":["Seward","NE",1472],"29085":["Hickory","MO",1443],"40097":["Mayes","OK",1406],"26023":["Branch","MI",1392],"19067":["Floyd","IA",1383],"17195":["Whiteside","IL",1375],"42065":["Jefferson","PA",1374],"39141":["Ross","OH",1373],"33013":["Merrimack","NH",1364],"38059":["Morton","ND",1358],"37021":["Buncombe","NC",1354],"21069":["Fleming","KY",1338],"25015":["Hampshire","MA",1315],"19019":["Buchanan","IA",1299],"21085":["Grayson","KY",1295],"29141":["Morgan","MO",1288],"20117":["Marshall","KS",1286],"45075":["Orangeburg","SC",1277],"27125":["Red Lake","MN",1272],"23021":["Piscataquis","ME",1267],"51171":["Shenandoah","VA",1266],"24035":["Queen Anne's","MD",1247],"20173":["Sedgwick","KS",1246],"30013":["Cascade","MT",1239],"29043":["Christian","MO",1235],"53049":["Pacific","WA",1231],"18123":["Perry","IN",1227],"25005":["Bristol","MA",1225],"29059":["Dallas","MO",1219],"20103":["Leavenworth","KS",1212],"27025":["Chisago","MN",1212],"12027":["DeSoto","FL",1210],"17141":["Ogle","IL",1200],"50015":["Lamoille","VT",1194],"27095":["Mille Lacs","MN",1189],"37159":["Rowan","NC",1182],"37087":["Haywood","NC",1181],"26147":["St. Clair","MI",1173],"42031":["Clarion","PA",1171],"18151":["Steuben","IN",1167],"26009":["Antrim","MI",1155],"17157":["Randolph","IL",1154],"46009":["Bon Homme","SD",1145],"21087":["Green","KY",1138],"39071":["Highland","OH",1127],"51163":["Rockbridge","VA",1119],"47147":["Robertson","TN",1114],"27159":["Wadena","MN",1113],"17077":["Jackson","IL",1081],"27127":["Redwood","MN",1062],"39117":["Morrow","OH",1056],"50003":["Bennington","VT",1037],"17119":["Madison","IL",1033],"42081":["Lycoming","PA",1030],"51075":["Goochland","VA",1030],"51155":["Pulaski","VA",1022],"16029":["Caribou","ID",1013],"21155":["Marion","KY",1005],"40001":["Adair","OK",1002],"29039":["Cedar","MO",999],"55007":["Bayfield","WI",981],"46127":["Union","SD",960],"27119":["Polk","MN",958],"40081":["Lincoln","OK",949],"08109":["Saguache","CO",947],"37037":["Chatham","NC",940],"39001":["Adams","OH",936],"39111":["Monroe","OH",929],"30035":["Glacier","MT",928],"39063":["Hancock","OH",928],"29157":["Perry","MO",921],"29057":["Dade","MO",915],"17037":["DeKalb","IL",902],"18075":["Jay","IN",900],"42033":["Clearfield","PA",866],"42093":["Montour","PA",855],"47119":["Maury","TN",854],"18183":["Whitley","IN",853],"28137":["Tate","MS",852],"17161":["Rock Island","IL",835],"48379":["Rains","TX",831],"18027":["Daviess","IN",818],"37003":["Alexander","NC",809],"47007":["Bledsoe","TN",809],"20001":["Allen","KS",804],"27033":["Cottonwood","MN",799],"26135":["Oscoda","MI",789],"42095":["Northampton","PA",786],"26087":["Lapeer","MI",779],"09003":["Hartford","CT",776],"17173":["Shelby","IL",773],"17163":["St. Clair","IL",772],"23007":["Franklin","ME",772],"17179":["Tazewell","IL",764],"06093":["Siskiyou","CA",760],"19051":["Davis","IA",756],"20063":["Gove","KS",755],"38047":["Logan","ND",752],"22091":["St. Helena Parish","LA",746],"42077":["Lehigh","PA",745],"34015":["Gloucester","NJ",742],"21229":["Washington","KY",734],"27035":["Crow Wing","MN",734],"51137":["Orange","VA",732],"40073":["Kingfisher","OK",722],"30073":["Pondera","MT",717],"51077":["Grayson","VA",710],"21199":["Pulaski","KY",704],"39021":["Champaign","OH",704],"51031":["Campbell","VA",700],"37045":["Cleveland","NC",693],"39109":["Miami","OH",690],"47059":["Greene","TN",685],"05007":["Benton","AR",681],"19095":["Iowa","IA",680],"21099":["Hart","KY",678],"29145":["Newton","MO",671],"27091":["Martin","MN",665],"37081":["Guilford","NC",657],"45081":["Saluda","SC",656],"26049":["Genesee","MI",649],"19081":["Hancock","IA",648],"40089":["McCurtain","OK",646],"45059":["Laurens","SC",644],"42079":["Luzerne","PA",638],"25009":["Essex","MA",624],"54037":["Jefferson","WV",624],"29051":["Cole","MO",619],"17005":["Bond","IL",600],"29103":["Knox","MO",585],"37025":["Cabarrus","NC",580],"37035":["Catawba","NC",577],"47011":["Bradley","TN",576],"54025":["Greenbrier","WV",572],"27027":["Clay","MN",570],"27089":["Marshall","MN",570],"29015":["Benton","MO",568],"39119":["Muskingum","OH",563],"37077":["Granville","NC",559],"17089":["Kane","IL",558],"50009":["Essex","VT",558],"29037":["Cass","MO",557],"49029":["Morgan","UT",555],"29135":["Moniteau","MO",554],"47117":["Marshall","TN",551],"17105":["Livingston","IL",550],"42007":["Beaver","PA",543],"05087":["Madison","AR",537],"36035":["Fulton","NY",534],"51063":["Floyd","VA",525],"17001":["Adams","IL",523],"54063":["Monroe","WV",523],"31027":["Cedar","NE",518],"19099":["Jasper","IA",510]};    /* fips -> [county, abbr, milkCows]: dairy counties, ZERO samples in window */
+const MAPCOWS = {"n":527,"head":5265507};  /* blind-spot headline: {n: counties, head: milk cows} */
 
 const map = L.map("map", {minZoom:3, maxZoom:9, worldCopyJump:false, zoomControl:false});
 map.setView([39.6, -98.4], 4);   /* default camera: whole continental US */
@@ -171,6 +176,7 @@ L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
 /* custom panes: washes below choropleth, dashed state lines above it */
 map.createPane("dairyWash");  map.getPane("dairyWash").style.zIndex  = 380;
 map.createPane("coverage");    map.getPane("coverage").style.zIndex    = 390;
+map.createPane("cattle");      map.getPane("cattle").style.zIndex      = 395;
 map.createPane("dairyLine");   map.getPane("dairyLine").style.zIndex   = 460;
 
 const byFips = {};
@@ -246,7 +252,7 @@ function showTip(e){
     "window " + fmt(WEEKS[from]) + " → " + fmt(WEEKS[wkIdx]) + " · " +
     "<span class='num'>" + w.d + "</span> detections / <span class='num'>" + w.s + "</span> samples" +
     (w.sampledWk ? " · " + w.detWk + " of " + w.sampledWk + " sampled weeks detected" : " · no samples in window") +
-    "<br>population served <span class='num'>" + (c[5] ? c[5].toLocaleString() : "—") + "</span>";
+    "<br>population served <span class='num'>" + (c[5] ? c[5].toLocaleString() : "—") + "</span> · click for detail page";
   tip.style.display = "block"; tipPos(e);
 }
 function dairyTip(e){
@@ -258,11 +264,20 @@ function dairyTip(e){
     "<br>APHIS publishes state-level rows — the dairy half of the join is a state overlay.";
   tip.style.display = "block"; tipPos(e);
 }
+function cattleTip(e){
+  const a = CATTLE[e.target.feature.id];
+  if (!a) return;
+  tip.innerHTML = "<b>" + a[0] + ", " + a[1] + "</b> <span class='tier' style='color:#e8590c'>BLIND SPOT</span><br>" +
+    "<span class='num'>" + a[2].toLocaleString() + "</span> milk cows (2022 census) · " +
+    "<b>0 wastewater samples</b> since Sep 14<br>" +
+    "dairy cattle country without monitoring — click for the county page";
+  tip.style.display = "block"; tipPos(e);
+}
 const hideTip = () => tip.style.display = "none";
 
 /* layers */
-let countyLayer, coverageLayer, dairyGroup;
-let showDetect = true, showSampled = true, showDairy = true;
+let countyLayer, coverageLayer, dairyGroup, cattleLayer;
+let showDetect = true, showSampled = true, showDairy = true, showCattle = true;
 
 fetch("https://cdn.jsdelivr.net/npm/us-atlas@3/counties-10m.json")
   .then(r => r.json())
@@ -275,6 +290,8 @@ fetch("https://cdn.jsdelivr.net/npm/us-atlas@3/counties-10m.json")
       features: counties.features.filter(f => byFips[f.id])};
     const dairyStates = {type:"FeatureCollection",
       features: states.features.filter(f => DAIRY[FIPSABBR[f.id]])};
+    const cattleCounties = {type:"FeatureCollection",
+      features: counties.features.filter(f => CATTLE[f.id])};
 
     L.geoJSON(nation, {style:{color:"#3a4a6a", weight:1, fill:false, interactive:false},
                        pane:"dairyWash"}).addTo(map);
@@ -284,9 +301,22 @@ fetch("https://cdn.jsdelivr.net/npm/us-atlas@3/counties-10m.json")
     coverageLayer = L.geoJSON(ourCounties, {style:coverageStyle, pane:"coverage", interactive:false});
     coverageLayer.addTo(map);
 
+    /* blind-spot layer: dairy-cattle counties with zero samples in the window */
+    cattleLayer = L.geoJSON(cattleCounties, {
+      style:{stroke:false, fillColor:"#e8590c", fillOpacity:.32},
+      pane:"cattle",
+      onEachFeature:(f,l)=>{
+        l.on("mouseover",cattleTip); l.on("mousemove",tipPos); l.on("mouseout",hideTip);
+        l.on("click", ()=>{ location.href = "county.html?fips=" + f.id; });
+      }
+    }).addTo(map);
+
     countyLayer = L.geoJSON(ourCounties, {
       style:countyStyle,
-      onEachFeature:(f,l)=>{ l.on("mouseover",showTip); l.on("mousemove",tipPos); l.on("mouseout",hideTip); }
+      onEachFeature:(f,l)=>{
+        l.on("mouseover",showTip); l.on("mousemove",tipPos); l.on("mouseout",hideTip);
+        l.on("click", ()=>{ location.href = "county.html?fips=" + f.id; });
+      }
     }).addTo(map);
 
     dairyGroup = L.layerGroup([
@@ -363,6 +393,7 @@ function bindToggle(id, get, set, layer){
 }
 bindToggle("layDetect",  ()=>showDetect,  v=>showDetect=v,  ()=>countyLayer);
 bindToggle("laySampled",()=>showSampled, v=>showSampled=v, ()=>coverageLayer);
+bindToggle("layCattle", ()=>showCattle,  v=>showCattle=v,  ()=>cattleLayer);
 bindToggle("layDairy",   ()=>showDairy,   v=>showDairy=v,   ()=>dairyGroup);
 
 /* panel collapse */
