@@ -8,7 +8,7 @@ dairy-outbreak status — the two public feeds the agencies publish separately a
 Built for the **Blind Spot Hackathon 2026** (key phrase: *"After the headlines — build for a problem
 that left the news but never got solved. Your project has to connect to it."*).
 
-Live site: https://tasbil-razaguthub.github.io/h5-watch/
+Live site: the GitHub Pages URL of this repository.
 
 ## How I found this problem
 
@@ -45,8 +45,13 @@ in 90 days straight from data.cdc.gov's mtpu-urpp feed — no cache, no prepared
 ## Tractability
 
 Two public feeds, an aggregate-and-join, a transparent watch score with visible weights, a
-filterable county signal board, and drill-down detail. Built solo in the event window as a
-static site with zero external dependencies.
+filterable county signal board, drill-down detail, and a full-screen county map
+([map.html](map.html)): a Leaflet choropleth of each county's detection share in a rolling
+4/8/13-week window, a coverage layer (which counties are actually sampled — so the map never
+overstates calm), the 22 dairy-H5N1 states as a dashed overlay, and a date slider that steps
+or plays the whole 13-week window. Geometry: US Census counties via the us-atlas CDN (public
+domain); Leaflet 1.9 via CDN — no build step, and the 400-county aggregate renders with no
+performance issues, so no deck.gl fallback was needed.
 
 ## Limits (named before the judges find them)
 
